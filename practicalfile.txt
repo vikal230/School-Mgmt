@@ -1,0 +1,293 @@
+1. Principal / College Registration Flow
+College Registration Form (Public Page)
+    ↓
+Principal fills: College Name, City, Email, Phone, Plan select
+    ↓
+Request goes to Super Admin as "PENDING"
+    ↓
+Super Admin manually verify karta hai (call/details check)
+    ↓
+APPROVE → System email bhejta hai Principal ko
+          (Login credentials: email + temp password)
+    ↓
+Principal login karta hai → /admin/dashboard
+
+
+2. Teacher Registration Flow
+Principal login karta hai → /admin/teachers → "Add Teacher"
+    ↓
+Principal fill karta hai: Name, Email, Phone, Subject, Class assign
+    ↓
+System teacher ke liye account banata hai
+(Email + auto-generated password teacher ko bheja jata hai)
+    ↓
+Teacher apni email se login karta hai → /teacher/dashboard
+
+
+3. Student Registration Flow
+Option A - Principal directly add kare:
+Principal → /admin/admissions → "Add Student" → Direct SUCCESS
+
+Option B - Teacher admission form bhare:
+Teacher → /teacher/admissions → Form submit → Status: PENDING
+    ↓
+Principal ko notification → Review → APPROVE/REJECT
+    ↓
+APPROVE hone par → System student ko Unique ID + Password generate karta hai
+Student/Parent ko credentials bheje jaate hain
+    ↓
+Student login karta hai → /student/dashboard
+
+
+
+
+school-mgmt/
+│
+├── backend/                 ← SIRF EK SERVER (port 5000)
+│   ├── routes/
+│   │   ├── auth.routes.js
+│   │   ├── superAdmin.routes.js
+│   │   ├── admin.routes.js
+│   │   ├── teacher.routes.js
+│   │   └── student.routes.js
+│   ├── middleware/
+│   │   └── auth.middleware.js  ← JWT check + role check yahan
+│   ├── models/
+│   │   ├── User.model.js
+│   │   ├── College.model.js
+│   │   ├── Class.model.js
+│   │   └── ...
+│   └── server.js
+│
+└── frontend/                ← SIRF EK REACT APP (port 3000)
+    └── src/
+        ├── pages/
+        │   ├── superAdmin/   ← Super Admin ke pages
+        │   ├── admin/        ← Principal ke pages
+        │   ├── teacher/      ← Teacher ke pages
+        │   └── student/      ← Student ke pages
+        ├── components/       ← Shared components
+        └── routes/
+            └── ProtectedRoute.jsx  ← Role check yahan
+
+
+
+Kaam Kaise Batta Hai
+Backend mein — middleware role check karta hai:
+// Same server, alag routes
+app.use('/api/admin',    verifyJWT, requireRole('principal'), adminRoutes)
+app.use('/api/teacher',  verifyJWT, requireRole('teacher'),   teacherRoutes)
+app.use('/api/student',  verifyJWT, requireRole('student'),   studentRoutes)
+
+
+Frontend mein — React Router role check karta hai:
+// Login ke baad JWT mein role dekho → redirect karo
+if (role === 'principal') navigate('/admin/dashboard')
+if (role === 'teacher')   navigate('/teacher/dashboard')
+if (role === 'student')   navigate('/student/dashboard')
+
+
+
+
+
+
+
+
+
+
+
+
+1. Class Model + Class CRUD
+   → Class banana, dekhna, delete karna
+
+2. Teacher Model + Teacher add API
+   → Principal teacher add kare
+   → Teacher ko email se credentials mile
+   → Class assign ho
+
+3. Student Model + Student add API
+   → Principal ya Teacher student add kare
+   → Student ko unique ID + password mile
+   → Class assign ho
+
+4. Attendance Model + Attendance API
+   → Teacher apni class ki attendance mark kare
+
+5. Fees Model + Fees API
+   → Principal fee structure set kare
+   → Student ki fees track ho
+
+6. Homework/Assignments Model
+   → Teacher homework upload kare
+   → Student dekh sake
+
+7. Marks/Result Model
+   → Teacher marks enter kare
+   → Student result dekh sake
+
+8. Notices
+   → Principal notice broadcast kare
+
+
+
+
+
+1. Class Promotion Logic    → next
+2. Attendance Module        → uske baad
+3. Fees Module              → uske baad
+4. Homework Module          → uske baad
+5. Marks/Result Module      → uske baad
+6. Notices Module           → uske baad
+7. Reports/PDF              → uske baad
+8. Frontend React           → last
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# School Management System — Project Summary
+
+## Tech Stack
+- Backend: Node.js + Express + MongoDB (Mongoose) + JWT
+- Frontend: React (baad mein)
+- ES Modules: import/export (type: module in package.json)
+
+## Folder Structure
+backend/
+├── config/db.js
+├── controllers/
+│   ├── auth.controller.js
+│   ├── superAdmin.controller.js
+│   ├── class.controller.js
+│   ├── teacher.controller.js
+│   ├── student.controller.js
+│   └── promotion.controller.js
+├── middleware/auth.middleware.js
+├── models/
+│   ├── User.model.js
+│   ├── College.model.js
+│   ├── Class.model.js
+│   ├── Student.model.js
+│   ├── Teacher.model.js
+│   └── ClassArchive.model.js
+├── routes/
+│   ├── auth.routes.js
+│   ├── superAdmin.routes.js
+│   └── admin.routes.js
+├── seed.js
+├── server.js
+└── .env
+
+## Roles
+1. superAdmin → Platform owner
+2. principal  → College admin
+3. teacher    → Class teacher
+4. student    → Student/Parent
+
+## JWT Token Fields
+{ userId, role, collegeId }
+
+## .env
+PORT=5000
+MONGO_URI=...
+JWT_SECRET=...
+
+## Completed APIs
+
+### Auth
+POST /api/auth/register-college
+POST /api/auth/login
+
+### SuperAdmin
+GET    /api/super/colleges
+PATCH  /api/super/colleges/:id/approve
+PATCH  /api/super/colleges/:id/reject
+PATCH  /api/super/colleges/:id/block
+
+### Classes (Principal)
+POST   /api/admin/classes
+GET    /api/admin/classes
+GET    /api/admin/classes/:classId
+PATCH  /api/admin/classes/:classId/assign-teacher
+DELETE /api/admin/classes/:classId
+
+### Teachers (Principal)
+POST   /api/admin/teachers
+GET    /api/admin/teachers
+PATCH  /api/admin/teachers/:id/salary
+PATCH  /api/admin/teachers/:id/subjects
+PATCH  /api/admin/teachers/:id/deactivate
+POST   /api/admin/teachers/:id/substitute
+
+### Students (Principal + Teacher)
+POST   /api/admin/students
+GET    /api/admin/students/:classId
+GET    /api/admin/students/detail/:studentId
+PATCH  /api/admin/students/:id/subjects          (Principal)
+POST   /api/admin/students/:id/request-subject-change (Teacher)
+PATCH  /api/admin/students/:id/approve-subject-change (Principal)
+PATCH  /api/admin/students/:id/remove            (Principal)
+
+### Promotion (Principal)
+POST   /api/admin/promote
+GET    /api/admin/archives
+GET    /api/admin/alumni
+GET    /api/admin/pending-subjects
+GET    /api/admin/archives/:year/:className/:section
+
+## Important Rules
+1. CollegeId har jagah filter lagti hai
+2. Teacher sirf apni class dekh sakta hai
+3. Student sirf apna data dekh sakta hai
+4. Subject change:
+   - Principal → Direct
+   - Teacher → Principal approval chahiye
+5. Class Promotion order:
+   12 → Alumni
+   11 → 12
+   10 → 11 (stream selection pending)
+   9  → 10
+   8  → 9 (subject selection pending)
+   7  → 8 ... aise hi
+
+## Student ID Format
+ABC-2026-0001 (college short name + year + sequence)
+
+## Teacher Employee ID Format
+ABC-TCH-0001
+
+## Subjects Rules
+Class 1-8:  No subjects
+Class 9-10:
+  Male:   English, Hindi, Science, Math, Drawing, Samajik Vigyan
+  Female: English, Hindi, Science, Home Science, Drawing, Samajik Vigyan
+  Urdu:   Optional (koi bhi le sakta hai)
+Class 11-12 Streams:
+  PCM:      Physics, Chemistry, Math, English, Hindi
+  PCB:      Physics, Chemistry, Biology, English, Hindi
+  Commerce: Accounts, Business Studies, Economics, English, Hindi
+  Arts:     History, Geography, Political Science, English, Hindi
+  Urdu:     Urdu, English, Hindi, Islamic Studies
+
+## India Boards Supported
+UP Board, MP Board, Bihar Board, Rajasthan Board,
+Uttarakhand Board, Haryana Board, Punjab Board,
+Maharashtra Board, Gujarat Board, CBSE, ICSE, Other
+
+## Pending (Baaki Banana Hai)
+1. Attendance Module
+2. Fees Module
+3. Homework Module
+4. Marks/Result Module
+5. Notices Module
+6. Reports/PDF Export
+7. Frontend React
